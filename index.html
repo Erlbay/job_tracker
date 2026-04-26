@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Job Tracker — Fais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0B0E1A;
+      --surface:   #111827;
+      --card:      #161D2F;
+      --border:    #1E2B42;
+      --accent:    #00B4D8;
+      --green:     #06D6A0;
+      --yellow:    #FFD166;
+      --red:       #EF476F;
+      --purple:    #7B2FBE;
+      --orange:    #FF9A3C;
+      --text:      #E2E8F0;
+      --muted:     #64748B;
+      --font-mono: 'Space Mono', monospace;
+      --font-sans: 'DM Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      padding: 1rem;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* ── Typography ───────────────────────────────── */
+    h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; }
+    h1 { font-size: 1.5rem; color: #fff; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+    /* ── Status Pills ─────────────────────────────── */
+    .status {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0.25rem 0.6rem; border-radius: 99px;
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .status.applied { background: rgba(0,180,216,0.1); color: var(--accent); border: 1px solid rgba(0,180,216,0.2); }
+    .status.interview { background: rgba(123,47,190,0.1); color: var(--purple); border: 1px solid rgba(123,47,190,0.2); }
+    .status.assessment { background: rgba(255,209,102,0.1); color: var(--yellow); border: 1px solid rgba(255,209,102,0.2); }
+    .status.offered { background: rgba(6,214,160,0.1); color: var(--green); border: 1px solid rgba(6,214,160,0.2); }
+    .status.rejected { background: rgba(239,71,111,0.1); color: var(--red); border: 1px solid rgba(239,71,111,0.2); }
+    .status.ghosted { background: rgba(100,116,139,0.1); color: var(--muted); border: 1px solid rgba(100,116,139,0.2); }
+
+    /* ── Layout & Nav ─────────────────────────────── */
+    .container { max-width: 1400px; margin: 0 auto; }
+    
+    .nav-container {
+      display: flex; gap: 0.5rem; overflow-x: auto;
+      padding-bottom: 0.5rem; margin-bottom: 1.5rem;
+      scrollbar-width: none; 
+      -ms-overflow-style: none;
+    }
+    .nav-container::-webkit-scrollbar { display: none; }
+
+    .nav-btn {
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 0.5rem;
+      padding: 0.6rem 1rem; font-family: var(--font-mono); font-size: 0.8rem;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .nav-btn:hover { background: var(--card); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(0,180,216,0.1); color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ── Controls ─────────────────────────────────── */
+    .controls {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 1rem; margin-bottom: 1rem;
+    }
+    .search-box {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 0.5rem 1rem; border-radius: 0.5rem;
+      font-family: var(--font-sans); width: 100%; max-width: 300px;
+    }
+    .search-box:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      background: var(--accent); color: #000;
+      border: none; border-radius: 0.5rem;
+      padding: 0.6rem 1.2rem; font-family: var(--font-sans); font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s; white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--surface); }
+
+    /* ── Table Container (Mobile Optimized) ───────── */
+    .table-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      overflow-x: auto; 
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      -webkit-overflow-scrolling: touch; 
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    th, td {
+      padding: 0.75rem 1rem; text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+    th {
+      font-family: var(--font-mono); font-size: 0.75rem; font-weight: 400;
+      color: var(--muted); background: var(--card); text-transform: uppercase;
+      letter-spacing: 0.05em; position: sticky; top: 0; z-index: 10;
+    }
+    td.id-col { font-family: var(--font-mono); color: var(--muted); font-size: 0.75rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Modal (Mobile Optimized) ─────────────────── */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+      padding: 1rem;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 0.5rem; width: 100%; max-width: 500px;
+      max-height: 90vh; display: flex; flex-direction: column;
+      transform: translateY(20px); transition: transform 0.2s;
+    }
+    .modal-overlay.active .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-header h3 { font-size: 1.1rem; }
+    .close-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.5rem; }
+    
+    .modal-body {
+      padding: 1.5rem; overflow-y: auto;
+      display: grid; gap: 1rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--surface);
+    }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group label { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+    .form-control {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 0.6rem; border-radius: 0.3rem;
+      font-family: var(--font-sans); font-size: 0.9rem; width: 100%;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent); }
+    select.form-control { appearance: none; }
+    textarea.form-control { resize: vertical; min-height: 80px; }
+    
+    .modal-footer {
+      padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 0.5rem;
+    }
+
+    /* ── Dashboard Cards ──────────────────────────── */
+    .dash-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem; margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 0.5rem; padding: 1rem; text-align: center;
+    }
+    .stat-value { font-size: 2rem; font-weight: 700; font-family: var(--font-mono); margin: 0.5rem 0; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    
+    /* ── Alerts ───────────────────────────────────── */
+    .alert {
+      background: rgba(239,71,111,0.1); border-left: 4px solid var(--red);
+      padding: 1rem; border-radius: 0 0.5rem 0.5rem 0; margin-bottom: 1.5rem;
+      font-size: 0.875rem; display: none;
+    }
+    .alert-upcoming { background: rgba(0,180,216,0.1); border-color: var(--accent); }
+
+    /* ── Loading Spinner ──────────────────────────── */
+    .loader {
+      display: inline-block; width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.2); border-radius: 50%;
+      border-top-color: var(--accent); animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+    
+    /* Overdue highlight */
+    .row-overdue { background: rgba(239,71,111,0.05); }
+    .row-overdue td { border-bottom-color: rgba(239,71,111,0.2); }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .controls { flex-direction: column; align-items: stretch; }
+      .search-box { max-width: 100%; }
+      .btn { width: 100%; text-align: center; }
+      .dash-grid { grid-template-columns: repeat(2, 1fr); }
+      .modal-body { max-height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Terminal Tracker</h1>
+    <p class="subtitle">Sistem Manajemen Lamaran & Pelatihan Fais</p>
+
+    <!-- Navigation (Sekarang langsung muncul) -->
+    <div class="nav-container">
+      <button class="nav-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="nav-btn" onclick="switchTab('jobs')">📋 Jobs</button>
+      <button class="nav-btn" onclick="switchTab('training')">🎓 Training</button>
+      <button class="nav-btn" onclick="switchTab('wishlist-job')">📥 WL Jobs</button>
+      <button class="nav-btn" onclick="switchTab('wishlist-training')">📥 WL Training</button>
+      <button class="nav-btn" onclick="switchTab('cv')">📄 CV Registry</button>
+    </div>
+
+    <!-- Alert Area -->
+    <div id="alertArea" class="alert hidden"></div>
+    <div id="upcomingArea" class="alert alert-upcoming hidden"></div>
+
+    <!-- Main Content Area -->
+    <div id="mainContent">
+      <!-- Tampilan loading kini ada di dalam konten utama -->
+      <div style="text-align:center; padding:4rem; color:var(--muted);">
+        <div class="loader" style="margin-bottom:1rem; width:40px; height:40px; border-width:3px;"></div>
+        <div style="font-family:var(--font-mono); font-size:0.9rem;">Menghubungkan ke Database...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Tambah Data</h3>
+        <button class="close-btn" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Form injected by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button class="btn" onclick="saveData()" id="saveBtn">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================================================
+    // KONFIGURASI API
+    // ==============================================================
+    const API_URL = "xxxxx";
+    const TOKEN = "xxxxx";
+
+    // ── State ─────────────────────────────────────────────────────
+    const state = {
+      activeTab: 'dashboard',
+      dashboard: null,
+      jobs: [],
+      training: [],
+      "wishlist-job": [],
+      "wishlist-training": [],
+      cv: [],
+      editId: null
+    };
+
+    // ── Kolom Form Config (UPDATED) ───────────────────────────────
+    const FORMS = {
+      jobs: [
+        { key: "Tanggal Apply", type: "date" },
+        { key: "Perusahaan", type: "text" },
+        { key: "Posisi", type: "text" },
+        { key: "Lokasi", type: "text" },
+        { key: "Mode Apply", type: "select", options: ["Job Portal", "Direct (company website)", "Email", "Referral", "Lainnya"] },
+        // IMPROVEMENT 2: Job Portal jadi dropdown
+        { key: "Job Portal", type: "select", options: ["LinkedIn", "Glints", "JobStreet", "Kalibrr", "Tech in Asia", "Indeed", "Lainnya", "-"] },
+        { key: "Link Posting", type: "url" },
+        { key: "Status", type: "select", options: ["Applied", "Interview", "Assessment/Test", "Offered", "Rejected", "Ghosted/No Response"] },
+        { key: "Nama Recruiter", type: "text" },
+        { key: "Kontak Recruiter", type: "text" },
+        { key: "Tanggal Respons", type: "date" },
+        { key: "Salary Range", type: "text" },
+        // IMPROVEMENT 3: Tipe input khusus agar ditarik dari state.cv (diurus di openModal)
+        { key: "CV yang Dipakai", type: "dynamic-cv" }, 
+        { key: "Berkas Dilampirkan", type: "text" },
+        { key: "Follow-up Date", type: "date" },
+        { key: "Catatan", type: "textarea" }
+      ],
+      training: [
+        { key: "Tanggal Daftar", type: "date" },
+        { key: "Nama Program", type: "text" },
+        { key: "Penyelenggara", type: "text" },
+        { key: "Jenis", type: "select", options: ["Bootcamp", "Short Course", "Sertifikasi Profesional", "Webinar"] },
+        { key: "Platform / Lokasi", type: "text" },
+        { key: "Link", type: "url" },
+        { key: "Biaya (Rp)", type: "number" },
+        { key: "Status", type: "select", options: ["Registered", "Ongoing", "Completed", "Dropped"] },
+        { key: "Tanggal Mulai", type: "date" },
+        { key: "Tanggal Selesai", type: "date" },
+        { key: "Sertifikat Didapat", type: "text" },
+        { key: "Catatan", type: "textarea" }
+      ],
+      "wishlist-job": [
+        { key: "Tanggal Simpan", type: "date" },
+        { key: "Perusahaan", type: "text" },
+        { key: "Posisi", type: "text" },
+        { key: "Lokasi", type: "text" },
+        { key: "Link", type: "url" },
+        { key: "Prioritas", type: "select", options: ["High", "Medium", "Low"] },
+        { key: "Deadline", type: "date" },
+        { key: "Catatan", type: "textarea" }
+      ],
+      "wishlist-training": [
+        { key: "Tanggal Simpan", type: "date" },
+        { key: "Nama Program", type: "text" },
+        { key: "Penyelenggara", type: "text" },
+        { key: "Jenis", type: "text" },
+        { key: "Link", type: "url" },
+        { key: "Prioritas", type: "select", options: ["High", "Medium", "Low"] },
+        { key: "Biaya Est. (Rp)", type: "number" },
+        { key: "Catatan", type: "textarea" }
+      ],
+      cv: [
+        { key: "Nama File CV", type: "text" },
+        { key: "Target Posisi / Role", type: "text" },
+        { key: "Target Industri", type: "text" },
+        { key: "Versi", type: "text" },
+        { key: "Tanggal Update Terakhir", type: "date" },
+        { key: "Perubahan dari Versi Sebelumnya", type: "textarea" },
+        // IMPROVEMENT 4: Kolom "Dipakai untuk Lamaran ke" Dihapus dari form input 
+        // karena akan dihitung otomatis oleh sistem web.
+        { key: "Catatan", type: "textarea" }
+      ]
+    };
+
+    // ── API Fetcher ───────────────────────────────────────────────
+    async function api(payloadBody) {
+      payloadBody.token = TOKEN;
+
+      const options = {
+        method: "POST",
+        redirect: "follow",
+        headers: { 
+          "Content-Type": "text/plain;charset=utf-8" 
+        },
+        body: JSON.stringify(payloadBody)
+      };
+
+      try {
+        const res = await fetch(API_URL, options);
+        if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+        
+        const text = await res.text();
+        let jsonData;
+        try { jsonData = JSON.parse(text); } catch (e) { throw new Error("Response bukan JSON valid"); }
+        if (jsonData && jsonData.error) throw new Error(jsonData.error);
+        
+        return jsonData;
+      } catch (err) {
+        console.error("❌ API Error for", payloadBody.resource, "→", err.message);
+        throw err;
+      }
+    }
+
+    // ── Inisialisasi Paralel (IMPROVEMENT 1: Super Cepat) ─────────
+    async function init() {
+      try {
+        // Ambil SEMUA data secara bersamaan (paralel)
+        const [dashData, jobsData, trnData, wlJobData, wlTrnData, cvData] = await Promise.all([
+          api({ action: "get", resource: "dashboard" }),
+          api({ action: "get", resource: "jobs" }),
+          api({ action: "get", resource: "training" }),
+          api({ action: "get", resource: "wishlist-job" }),
+          api({ action: "get", resource: "wishlist-training" }),
+          api({ action: "get", resource: "cv" })
+        ]);
+
+        // Simpan ke state
+        state.dashboard = dashData;
+        state.jobs = jobsData;
+        state.training = trnData;
+        state["wishlist-job"] = wlJobData;
+        state["wishlist-training"] = wlTrnData;
+        state.cv = cvData;
+        
+        console.log("✅ Semua data berhasil dimuat secara paralel");
+        
+        // Pindah otomatis ke Dashboard setelah data terkumpul
+        switchTab('dashboard');
+
+      } catch (e) {
+        console.error("❌ Init gagal:", e);
+        document.getElementById("mainContent").innerHTML = `
+          <div style="color:var(--red); text-align:center; padding:2rem; font-family:var(--font-mono);">
+            <strong>⚠️ Gagal Memuat Data</strong><br><br>
+            <p style="font-size:0.95rem; white-space:pre-wrap;">${e.message}</p><br>
+            <small style="color:var(--muted);">Pastikan Code.gs versi baru (tanpa setHeader) sudah di-deploy</small>
+          </div>`;
+      }
+    }
+
+    // ── UI Renderers ──────────────────────────────────────────────
+    function switchTab(tab) {
+      state.activeTab = tab;
+      
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      // Cari tombol tab yang sesuai lalu jadikan aktif
+      const targetBtn = document.querySelector(`button[onclick="switchTab('${tab}')"]`);
+      if(targetBtn) targetBtn.classList.add("active");
+
+      document.getElementById("alertArea").classList.add("hidden");
+      document.getElementById("upcomingArea").classList.add("hidden");
+
+      if (tab === 'dashboard') renderDashboard();
+      else renderTable(tab);
+    }
+
+    function renderDashboard() {
+      if (!state.dashboard || state.dashboard.error) {
+        document.getElementById("mainContent").innerHTML = `<div style="padding:2rem;text-align:center;color:var(--red);">Gagal memuat layout Dashboard Sheets. Pastikan format sheet sesuai template.</div>`;
+        return;
+      }
+
+      const d = state.dashboard.summary;
+      const f = state.dashboard.followups;
+      
+      let html = `<div class="dash-grid">
+        <div class="stat-card" style="border-color:var(--accent)"><div class="stat-value" style="color:var(--accent)">${d.totalApplied||0}</div><div class="stat-label">Total Applied</div></div>
+        <div class="stat-card" style="border-color:var(--green)"><div class="stat-value" style="color:var(--green)">${d.offered||0}</div><div class="stat-label">Offered</div></div>
+        <div class="stat-card" style="border-color:var(--purple)"><div class="stat-value" style="color:var(--purple)">${d.interview||0}</div><div class="stat-label">Interview</div></div>
+        <div class="stat-card" style="border-color:var(--yellow)"><div class="stat-value" style="color:var(--yellow)">${d.assessment||0}</div><div class="stat-label">Assessment</div></div>
+        <div class="stat-card" style="border-color:var(--red)"><div class="stat-value" style="color:var(--red)">${d.rejected||0}</div><div class="stat-label">Rejected</div></div>
+        <div class="stat-card" style="border-color:var(--muted)"><div class="stat-value" style="color:var(--text)">${d.responseRate||'0%'}</div><div class="stat-label">Response Rate</div></div>
+      </div>`;
+
+      if (f.overdue.length > 0) {
+        html += `<h3 style="color:var(--red);margin-bottom:1rem;margin-top:2rem;">⚠️ Follow-up Lewat Tenggat</h3>`;
+        html += buildMiniTable(f.overdue);
+      }
+
+      if (f.upcoming.length > 0) {
+        html += `<h3 style="color:var(--accent);margin-bottom:1rem;margin-top:2rem;">📅 Follow-up 7 Hari ke Depan</h3>`;
+        html += buildMiniTable(f.upcoming);
+      }
+
+      document.getElementById("mainContent").innerHTML = html;
+    }
+
+    function buildMiniTable(data) {
+      let html = `<div class="table-container"><table style="min-width: 600px;"><tr><th>Perusahaan</th><th>Posisi</th><th>Status</th><th>Date</th></tr>`;
+      data.forEach(r => {
+        html += `<tr><td>${r.company}</td><td>${r.position}</td><td>${getStatusHtml(r.status)}</td><td style="font-family:var(--font-mono);">${r.followUpDate}</td></tr>`;
+      });
+      html += `</table></div>`;
+      return html;
+    }
+
+    function renderTable(resource) {
+      const data = state[resource];
+      let html = `<div class="controls">
+        <input type="text" class="search-box" placeholder="Cari data..." onkeyup="filterTable(this.value)">
+        <button class="btn" onclick="openModal('${resource}')">+ Tambah Data</button>
+      </div>`;
+
+      if (data.length === 0) {
+        html += `<div style="text-align:center;padding:3rem;color:var(--muted);">Belum ada data.</div>`;
+        document.getElementById("mainContent").innerHTML = html;
+        return;
+      }
+
+      const keys = Object.keys(data[0]);
+      
+      html += `<div class="table-container"><table id="dataTable"><tr>`;
+      keys.forEach(k => html += `<th>${k}</th>`);
+      html += `<th>Aksi</th></tr>`;
+
+      data.forEach((row, i) => {
+        const id = row["ID"] || row["Nama File CV"];
+        const isOverdue = checkOverdue(resource, row);
+        
+        html += `<tr class="${isOverdue ? 'row-overdue' : ''}">`;
+        
+        keys.forEach(k => {
+          let val = row[k] || "-";
+
+          // IMPROVEMENT 4: Auto calculate "Dipakai untuk Lamaran ke" berdasarkan data form Jobs
+          if (resource === "cv" && k === "Dipakai untuk Lamaran ke") {
+            const cvName = row["Nama File CV"];
+            // Cari data di tab Jobs di mana CV yg dipakai sesuai dengan nama file CV ini
+            const appliedJobs = state.jobs.filter(j => j["CV yang Dipakai"] === cvName);
+            if (appliedJobs.length > 0) {
+              val = appliedJobs.map(j => j["Perusahaan"]).join(", ");
+            } else {
+              val = "-";
+            }
+          }
+
+          if (k === "Status") val = getStatusHtml(val);
+          if (k === "Link" || k === "Link Posting") val = val !== "-" ? `<a href="${val}" target="_blank" title="${val}">🔗 Link</a>` : "-";
+          if (k === "ID") html += `<td class="id-col">${val}</td>`;
+          else html += `<td>${val}</td>`;
+        });
+        
+        html += `<td>
+          <div style="display:flex;gap:0.3rem;">
+            <button class="btn btn-sm btn-outline" onclick="openModal('${resource}', '${id}')">✏️</button>
+            <button class="btn btn-sm btn-outline" style="color:var(--red);border-color:rgba(239,71,111,0.3);" onclick="deleteRow('${resource}', '${id}')">🗑️</button>
+          </div>
+          ${resource.startsWith('wishlist-') ? `<button class="btn btn-sm btn-outline" style="margin-top:0.3rem;width:100%;" onclick="promoteToJob('${id}')">🚀 Apply</button>` : ''}
+        </td></tr>`;
+      });
+
+      html += `</table></div>`;
+      document.getElementById("mainContent").innerHTML = html;
+
+      if (resource === "jobs") renderFollowupAlert();
+    }
+
+    // ── Helper UI ─────────────────────────────────────────────────
+    function getStatusHtml(status) {
+      if(!status) return "-";
+      const s = status.toLowerCase();
+      let c = "ghosted";
+      if (s.includes("applied") || s.includes("registered")) c = "applied";
+      if (s.includes("interview") || s.includes("ongoing")) c = "interview";
+      if (s.includes("assessment")) c = "assessment";
+      if (s.includes("offered") || s.includes("completed")) c = "offered";
+      if (s.includes("rejected") || s.includes("dropped")) c = "rejected";
+      return `<span class="status ${c}">${status}</span>`;
+    }
+
+    function checkOverdue(resource, row) {
+      if (resource !== "jobs") return false;
+      if (!row["Follow-up Date"]) return false;
+      const status = (row["Status"] || "").toLowerCase();
+      if (status.includes("rejected") || status.includes("offered")) return false;
+      
+      const fu = new Date(row["Follow-up Date"]);
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      return fu < today;
+    }
+
+    function renderFollowupAlert() {
+      const overdue = state.dashboard.followups.overdue.length;
+      const upcoming = state.dashboard.followups.upcoming.length;
+      
+      const a = document.getElementById("alertArea");
+      const u = document.getElementById("upcomingArea");
+      
+      if (overdue > 0) {
+        a.innerHTML = `<strong>⚠️ ${overdue} Follow-up Overdue!</strong> Cek baris yang di-highlight merah di tabel.`;
+        a.classList.remove("hidden");
+      }
+      
+      if (upcoming > 0) {
+        u.innerHTML = `<strong>📅 ${upcoming} Follow-up Upcoming</strong> dalam 7 hari ke depan.`;
+        u.classList.remove("hidden");
+      }
+    }
+
+    function filterTable(val) {
+      const v = val.toLowerCase();
+      const trs = document.querySelectorAll("#dataTable tr");
+      for (let i = 1; i < trs.length; i++) {
+        trs[i].style.display = trs[i].innerText.toLowerCase().includes(v) ? "" : "none";
+      }
+    }
+
+    // ── CRUD Logic ────────────────────────────────────────────────
+    function openModal(resource, id = null, prefill = null) {
+      state.editId = id;
+      const config = FORMS[resource];
+      const isEdit = id !== null;
+      document.getElementById("modalTitle").innerText = isEdit ? `Edit Data` : "Tambah Data Baru";
+      
+      let rowData = {};
+      if (isEdit) {
+        rowData = state[resource].find(r => (r["ID"] || r["Nama File CV"]) === id) || {};
+      } else if (prefill) {
+        rowData = prefill;
+      }
+
+      let html = "";
+      config.forEach(f => {
+        const val = rowData[f.key] || "";
+        html += `<div class="form-group">
+          <label>${f.key}</label>`;
+        
+        // IMPROVEMENT 3: CV yang Dipakai di Form Jobs mengambil opsi dinamis dari state.cv
+        if (f.key === "CV yang Dipakai" && resource === "jobs") {
+          // Kumpulkan list "Nama File CV" dari data CV yang sudah diload
+          const cvOptions = state.cv.map(c => c["Nama File CV"]).filter(Boolean);
+          html += `<select class="form-control" id="f_${f.key}">
+            <option value="">-- Kosong / Tidak Pakai CV --</option>
+            ${cvOptions.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>`;
+        } 
+        // Logic default untuk tipe form lainnya
+        else if (f.type === "select") {
+          html += `<select class="form-control" id="f_${f.key}">
+            <option value="">-- Pilih --</option>
+            ${f.options.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>`;
+        } else if (f.type === "textarea") {
+          html += `<textarea class="form-control" id="f_${f.key}">${val}</textarea>`;
+        } else {
+          html += `<input type="${f.type}" class="form-control" id="f_${f.key}" value="${val}">`;
+        }
+        
+        html += `</div>`;
+      });
+
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("modalOverlay").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modalOverlay").classList.remove("active");
+      state.editId = null;
+    }
+
+    async function saveData() {
+      const resource = state.activeTab;
+      const btn = document.getElementById("saveBtn");
+      btn.innerText = "Menyimpan...";
+      btn.disabled = true;
+
+      const data = {};
+      FORMS[resource].forEach(f => {
+        data[f.key] = document.getElementById(`f_${f.key}`).value;
+      });
+
+      try {
+        if (state.editId) {
+          await api({ action: "update", resource, id: state.editId, data });
+          // Update state lokal
+          const arr = state[resource];
+          const idx = arr.findIndex(r => (r["ID"] || r["Nama File CV"]) === state.editId);
+          if (idx !== -1) arr[idx] = { ...arr[idx], ...data };
+        } else {
+          const res = await api({ action: "add", resource, data });
+          if (res.id) {
+            data["ID"] = res.id;
+            state[resource].push(data);
+          } else if (resource === "cv") {
+            state[resource].push(data);
+          }
+        }
+        closeModal();
+        
+        // Refresh dashboard (Kalkulasi ulang summary)
+        state.dashboard = await api({ action: "get", resource: "dashboard" });
+        renderTable(resource);
+      } catch(e) {
+        alert("Gagal menyimpan data. Cek koneksi internetmu.");
+      } finally {
+        btn.innerText = "Simpan";
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteRow(resource, id) {
+      if (!confirm(`Hapus data ini permanen dari Google Sheets?`)) return;
+      try {
+        await api({ action: "delete", resource, id });
+        state[resource] = state[resource].filter(r => (r["ID"] || r["Nama File CV"]) !== id);
+        renderTable(resource);
+      } catch(e) {
+        alert("Gagal menghapus data.");
+      }
+    }
+
+    function promoteToJob(id) {
+      const item = state["wishlist-job"].find(r => r["ID"] === id);
+      if (!item) return;
+      switchTab("jobs");
+      openModal("jobs", null, {
+        "Perusahaan": item["Perusahaan"],
+        "Posisi": item["Posisi"],
+        "Lokasi": item["Lokasi"],
+        "Link Posting": item["Link"],
+        "Status": "Applied",
+        "Catatan": item["Catatan"]
+      });
+    }
+
+    // Start App
+    init();
+  </script>
+</body>
+</html>
